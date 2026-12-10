@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B1B4E0A-52C7-4E0B-9C5E-R36FILTRE0001}
 AppName=R36 Filtre
-AppVersion=1.0
+AppVersion=1.1
 DefaultDirName={localappdata}\Programs\R36 Filtre
 PrivilegesRequired=lowest
 DisableDirPage=yes

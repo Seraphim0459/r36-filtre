@@ -33,11 +33,12 @@ Sızıntıyı sıfırlamaz. Ses sonuna kadar açıkken ve siz susarken karşı t
 3. Bilgisayarı yeniden başlatın (sürücü kurulumundan sonra gerekli).
 4. R36 Filtre'yi açın; anahtar **Açık** olunca görüşme uygulamanızda mikrofon olarak **R36 Filtreli Mikrofon**'u seçin.
 
-Gerekenler: Windows 10/11 (64 bit), USB kumandasıyla takılı ve Windows'ta varsayılan ses çıkışı olarak seçili bir R36 Drop.
+Gerekenler: Windows 10/11 (64 bit) ve USB kumandasıyla takılı bir R36 Drop.
 
 ### Bilmeniz gerekenler
 
-- **Sadece R36 Drop'un USB kumandasıyla çalışır.** Kulaklığı Windows'ta "USB Audio Device" adıyla arar.
+- **Sadece R36 Drop'un USB kumandasıyla çalışır.** Kulaklığı donanım kimliğinden (`VID_0D8C&PID_0012`) tanır; bulamazsa Windows'taki "USB Audio Device" adına bakar.
+- Kulaklık çıkarılırsa uygulama bekler, yeniden takılınca filtreyi kendiliğinden açar.
 - **Program imzalı değil.** Windows "bilinmeyen yayıncı" uyarısı gösterebilir. Antivirüsünüz de "mikrofona erişmeye çalışıyor" diye sorabilir; program bir mikrofon filtresi olduğu için bu beklenen bir sorudur.
 - **VB-CABLE ayrı bir üründür** (VB-Audio, bağış destekli). Bu depo onu içermez; kurulum sırasında resmi sitesinden indirilir.
 - Kaldırmak için Windows'un "Yüklü uygulamalar" listesini kullanın. VB-CABLE ayrıca kaldırılır.
