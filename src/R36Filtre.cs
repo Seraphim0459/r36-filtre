@@ -361,12 +361,18 @@ class MainForm : Form
         string text, info;
         bool busy = false;
         if (wanted && ready) { text = "Açık"; info = "Uygulamalarda mikrofon olarak R36 Filtreli Mikrofon seçili olsun."; }
+        else if (wanted && running && File.Exists(Path.Combine(work, "r36-filter-state", "waiting")))
+        {
+            text = "…";          // the supervisor script is waiting for the headset to be plugged in
+            info = "Kulaklık takılı değil. Takılınca filtre kendiliğinden açılacak.";
+            busy = true;
+        }
         else if (wanted && (running || waiting)) { text = "…"; info = "Başlatılıyor"; busy = true; }
         else if (wanted)
         {
             wanted = false;  // it did not start, or it stopped by itself
             text = "Kapalı";
-            info = "Başlatılamadı. Sürücü yeni kurulduysa bilgisayarı yeniden başlat; kulaklık Windows'ta ses çıkışı olarak seçili olmalı.";
+            info = "Başlatılamadı. Sürücü yeni kurulduysa bilgisayarı yeniden başlat.";
         }
         else if (running && waiting) { text = "…"; info = "Kapatılıyor"; busy = true; }
         else { text = "Kapalı"; info = detail.Text.StartsWith("Başlatılamadı") ? detail.Text : "Filtre kapalı, mikrofon olduğu gibi gidiyor."; }
