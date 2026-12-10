@@ -80,4 +80,4 @@ Ayrıntılar ve ölçüm notları `filter/r36_aec.py` içindeki açıklamalarda.
 
 ## Lisans
 
-[MIT](LICENSE)
+[GNU GPL v3](LICENSE). Kodu kullanabilir, değiştirebilir ve dağıtabilirsiniz; değiştirilmiş sürümleri dağıtırsanız onların da kaynak kodunu aynı lisansla açmanız gerekir.
