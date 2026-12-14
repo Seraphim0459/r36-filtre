@@ -1,12 +1,12 @@
 ﻿// R36 Filtre: one small window with an on/off switch for the microphone leak filter.
-// It only starts and stops work\r36_filter_control.ps1 and shows whether the filter is running.
 //   X button      : quits completely (and stops the filter).
 //   Minimise      : hides the window in the notification area (tray); the filter keeps running.
 //   Gear button   : switches to the settings view (start with Windows).
 //   --tray        : start hidden in the tray; this is how the "start with Windows" entry runs it.
+// The same exe is also the audio engine (--engine, see Engine.cs), the filter's self-check
+// (--selftest) and the uninstaller's helper (--uninstall, --remove-cable).
 // Build: ..\build.ps1 (uses the C# compiler that ships with Windows).
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -20,18 +20,30 @@ static class Program
     [DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
 
-    [STAThread]
-    static void Main(string[] args)
+    // Logs, the engine's ready/stop files and the note that our install button installed VB-CABLE.
+    public static string StateDir
     {
+        get { return Path.GetFullPath(Path.Combine(Application.StartupPath, "..", "work", "r36-filter-state")); }
+    }
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        string mode = args.Length > 0 ? args[0] : "";
+        if (mode == "--engine") return Engine.Run(args);
+        if (mode == "--selftest") return SelfCheck.Run(Console.WriteLine) ? 0 : 1;
+        if (mode == "--uninstall") return Cable.Uninstall(StateDir);
+        if (mode == "--remove-cable") return Cable.Remove();
         bool first;
         using (EventWaitHandle show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\R36FiltreShow"))
         using (new Mutex(true, "Local\\R36FiltreApp", out first))
         {
-            if (!first) { show.Set(); return; }  // already running: ask it to show its window
+            if (!first) { show.Set(); return 0; }  // already running: ask it to show its window
             SetProcessDPIAware();
             Application.EnableVisualStyles();
             Application.Run(new MainForm(show, Array.IndexOf(args, "--tray") >= 0));
         }
+        return 0;
     }
 }
 
@@ -84,10 +96,10 @@ class MainForm : Form
     [DllImport("user32.dll")]
     static extern bool DestroyIcon(IntPtr handle);
 
-    const string FilterMutex = "Local\\R36MicrophoneFilter";
     const string RunKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     const string RunName = "R36 Filtre";
-    readonly string work = Path.GetFullPath(Path.Combine(Application.StartupPath, "..", "work"));
+    readonly string stateDir = Program.StateDir;
+    readonly Supervisor supervisor;
     readonly Switch toggle = new Switch();
     readonly Label title = new Label();
     readonly Label state = new Label();
@@ -107,16 +119,16 @@ class MainForm : Form
     bool wanted;                 // what the user asked for
     bool hinted;                 // the "still running in the tray" balloon was shown once
     bool inSettings;
-    Process installer;           // install_cable.ps1, checking or installing the virtual microphone
-    bool checking;               // the running installer is only looking
     bool autoStarted;            // the filter was switched on once after the microphone was found
-    DateTime asked = DateTime.MinValue;
-    DateTime started = DateTime.MinValue;
+    string failure = "";         // why the last start failed, shown until the next try
+    volatile string cable = "";  // "ok", "missing", "error: ..." or "" while being checked or installed
+    volatile bool installing;    // the install button is at work (not just the start-up check)
 
     public MainForm(EventWaitHandle show, bool hidden)
     {
         showRequest = show;
         startHidden = hidden;
+        supervisor = new Supervisor(stateDir);
         Text = "R36 Filtre";
         Font = new Font("Segoe UI", 10f);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -146,7 +158,7 @@ class MainForm : Form
         toggle.Location = new Point(188, 34);
         toggle.AccessibleName = "Mikrofon filtresi";
         toggle.AccessibleRole = AccessibleRole.CheckButton;
-        toggle.Click += delegate { if (CableState() == "ok") Ask(!wanted); };
+        toggle.Click += delegate { if (cable == "ok") Ask(!wanted); };
 
         state.AutoSize = true;
         state.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
@@ -162,7 +174,7 @@ class MainForm : Form
         setup.Location = new Point(20, 130);
         setup.Enabled = false;
         setup.Text = "Kontrol ediliyor…";
-        setup.Click += delegate { RunCable(false); };
+        setup.Click += delegate { InstallCable(); };
 
         settingsTitle.Text = "Ayarlar";
         settingsTitle.Font = title.Font;
@@ -186,7 +198,7 @@ class MainForm : Form
         ShowSettings(false);
 
         ContextMenuStrip menu = new ContextMenuStrip();
-        trayToggle.Click += delegate { if (CableState() == "ok") Ask(!wanted); };
+        trayToggle.Click += delegate { if (cable == "ok") Ask(!wanted); };
         menu.Items.Add(trayToggle);
         menu.Items.Add("Pencereyi göster", null, delegate { ShowWindow(); });
         menu.Items.Add(new ToolStripSeparator());
@@ -200,10 +212,15 @@ class MainForm : Form
         timer.Interval = 500;
         timer.Tick += delegate { if (showRequest.WaitOne(0)) ShowWindow(); Refresh2(); };
         timer.Start();
-        // Check for the virtual microphone straight away; Refresh2 turns the filter on once it is there.
-        RunCable(true);
+        // Look for the virtual microphone straight away; Refresh2 turns the filter on once it is there.
+        Background(delegate { cable = Cable.Check(); });
         if (startHidden)
             tray.ShowBalloonTip(4000, "R36 Filtre arka planda çalışıyor", "Açmak için sağ alttaki simgeye tıkla.", ToolTipIcon.Info);
+    }
+
+    static void Background(ThreadStart work)
+    {
+        new Thread(work) { IsBackground = true }.Start();
     }
 
     // Started with --tray: create the window but keep it invisible until the user asks for it.
@@ -264,63 +281,32 @@ class MainForm : Form
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         tray.Visible = false;
-        if (Running()) Control("Stop", true);        // closing turns the filter off
+        supervisor.StopAndWait();   // closing turns the filter off and gives Windows its microphone back
         base.OnFormClosing(e);
     }
 
     void Ask(bool on)
     {
         wanted = on;
-        asked = DateTime.Now;
-        if (on != Running()) Control(on ? "Start" : "Stop", false);
-        Refresh2();
-    }
-
-    ProcessStartInfo Script(string name, string arguments)
-    {
-        ProcessStartInfo info = new ProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "WindowsPowerShell\\v1.0\\powershell.exe"),
-            "-NoProfile -ExecutionPolicy RemoteSigned -File \"" + Path.Combine(work, name) + "\" " + arguments);
-        info.UseShellExecute = false;
-        info.CreateNoWindow = true;
-        return info;
-    }
-
-    void Control(string mode, bool wait)
-    {
-        started = DateTime.Now;
-        try
+        if (on)
         {
-            using (Process p = Process.Start(Script("r36_filter_control.ps1", "-Mode " + mode))) { if (wait) p.WaitForExit(8000); }
+            failure = "";
+            supervisor.Start();
         }
-        catch (Exception e) { detail.Text = e.Message; }
-    }
-
-    static bool Running()
-    {
-        Mutex m;
-        if (!Mutex.TryOpenExisting(FilterMutex, out m)) return false;
-        m.Dispose();
-        return true;
-    }
-
-    string CableFile { get { return Path.Combine(work, "r36-filter-state", "cable.txt"); } }
-
-    // "ok", "missing", "error: ..." as written by install_cable.ps1, or "" while it is still running.
-    string CableState()
-    {
-        if (installer != null && !installer.HasExited) return "";
-        try { return File.ReadAllText(CableFile).Trim(); }
-        catch (IOException) { return ""; }
-    }
-
-    void RunCable(bool check)
-    {
-        try { File.Delete(CableFile); } catch (IOException) { }
-        checking = check;
-        try { installer = Process.Start(Script("install_cable.ps1", check ? "-Check" : "")); }
-        catch (Exception e) { detail.Text = e.Message; }
+        else supervisor.Stop();
         Refresh2();
+    }
+
+    void InstallCable()
+    {
+        installing = true;
+        cable = "";
+        Refresh2();
+        Background(delegate
+        {
+            cable = Cable.Install(stateDir);
+            installing = false;
+        });
     }
 
     static Icon Dot(Color color)
@@ -346,49 +332,48 @@ class MainForm : Form
 
     void Refresh2()
     {
-        bool running = Running();
-        bool ready = running && File.Exists(Path.Combine(work, "r36-filter-state", "ready"));
-        bool waiting = (DateTime.Now - asked).TotalSeconds < 25;
-        if (!wanted && ready && !waiting) wanted = true;  // started from outside the app
-        // A previous filter that is still shutting down makes a start request do nothing: ask again.
-        if (wanted && !running && waiting && (DateTime.Now - started).TotalSeconds > 4) Control("Start", false);
-        string cable = CableState();
-        bool installing = installer != null && !installer.HasExited;
-        setup.Enabled = !installing && cable != "ok";
-        setup.Text = installing ? (checking ? "Kontrol ediliyor…" : "Kuruluyor…")
-            : cable == "ok" ? "✓ R36 Filtreli Mikrofon kurulu" : "R36 Filtreli Mikrofon'u kur";
-        if (cable == "ok" && !autoStarted) { autoStarted = true; Ask(true); return; }
+        string run = supervisor.State;
+        bool running = supervisor.Running;
+        // Switched on again while the previous run was still shutting down: start once it is gone.
+        if (wanted && !running && run != "failed") supervisor.Start();
+        string c = cable;
+        bool busy = c == "";
+        setup.Enabled = !busy && c != "ok";
+        setup.Text = busy ? (installing ? "Kuruluyor…" : "Kontrol ediliyor…")
+            : c == "ok" ? "✓ R36 Filtreli Mikrofon kurulu" : "R36 Filtreli Mikrofon'u kur";
+        if (c == "ok" && !autoStarted) { autoStarted = true; Ask(true); return; }
         string text, info;
-        bool busy = false;
-        if (wanted && ready) { text = "Açık"; info = "Uygulamalarda mikrofon olarak R36 Filtreli Mikrofon seçili olsun."; }
-        else if (wanted && running && File.Exists(Path.Combine(work, "r36-filter-state", "waiting")))
+        bool spinning = false;
+        if (wanted && run == "ready") { text = "Açık"; info = "Uygulamalarda mikrofon olarak R36 Filtreli Mikrofon seçili olsun."; }
+        else if (wanted && run == "waiting")
         {
-            text = "…";          // the supervisor script is waiting for the headset to be plugged in
+            text = "…";
             info = "Kulaklık takılı değil. Takılınca filtre kendiliğinden açılacak.";
-            busy = true;
+            spinning = true;
         }
-        else if (wanted && (running || waiting)) { text = "…"; info = "Başlatılıyor"; busy = true; }
-        else if (wanted)
+        else if (wanted && run == "failed")
         {
-            wanted = false;  // it did not start, or it stopped by itself
+            wanted = false;  // it did not start, or kept stopping by itself
+            failure = "Başlatılamadı. Sürücü yeni kurulduysa bilgisayarı yeniden başlat.";
             text = "Kapalı";
-            info = "Başlatılamadı. Sürücü yeni kurulduysa bilgisayarı yeniden başlat.";
+            info = failure;
         }
-        else if (running && waiting) { text = "…"; info = "Kapatılıyor"; busy = true; }
-        else { text = "Kapalı"; info = detail.Text.StartsWith("Başlatılamadı") ? detail.Text : "Filtre kapalı, mikrofon olduğu gibi gidiyor."; }
-        if (text == "Kapalı" && cable != "ok")
-            info = cable.StartsWith("error: ") ? cable.Substring(7)
-                : installing ? (checking ? "" : "İndiriliyor. Açılan pencerede Install Driver'a bas.")
-                : "Önce aşağıdaki butonla sanal mikrofonu kur.";
-        if (state.Text == text && detail.Text == info && toggle.Busy == busy && toggle.On == wanted) return;
+        else if (wanted) { text = "…"; info = "Başlatılıyor"; spinning = true; }
+        else if (running) { text = "…"; info = "Kapatılıyor"; spinning = true; }
+        else { text = "Kapalı"; info = failure != "" ? failure : "Filtre kapalı, mikrofon olduğu gibi gidiyor."; }
+        if (text == "Kapalı" && c != "ok")
+            info = c.StartsWith("error: ") ? c.Substring(7)
+                : installing ? "İndiriliyor. Açılan pencerede Install Driver'a bas."
+                : busy ? "" : "Önce aşağıdaki butonla sanal mikrofonu kur.";
+        if (state.Text == text && detail.Text == info && toggle.Busy == spinning && toggle.On == wanted) return;
         state.Text = text;
         state.ForeColor = text == "Açık" ? Color.FromArgb(24, 130, 60) : Color.FromArgb(60, 60, 60);
         detail.Text = info;
         toggle.On = wanted;
-        toggle.Busy = busy;
+        toggle.Busy = spinning;
         toggle.Invalidate();
         tray.Icon = text == "Açık" ? iconOn : iconOff;
-        tray.Text = "R36 Filtre: " + (busy ? info : text);
+        tray.Text = "R36 Filtre: " + (spinning ? info : text);
         trayToggle.Text = wanted ? "Filtreyi kapat" : "Filtreyi aç";
     }
 }
