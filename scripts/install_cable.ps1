@@ -57,6 +57,8 @@ try {
             if ($closedAt -and ([DateTime]::UtcNow - $closedAt).TotalSeconds -gt 30) { break }  # closed without installing
         }
         if (!$cable) { throw 'Sanal kablo görünmedi. Bilgisayarı yeniden başlatıp Kurulum''a tekrar bas.' }
+        # We installed it, so our uninstaller removes it again (remove_cable.ps1). A cable the user had before stays.
+        Set-Content -LiteralPath (Join-Path $stateDir 'cable-by-r36') -Value 'VB-CABLE'
     }
 
     $endpoint = $cable.InstanceId -replace '^SWD\\MMDEVAPI\\', ''
