@@ -213,7 +213,7 @@ class MainForm : Form
         timer.Tick += delegate { if (showRequest.WaitOne(0)) ShowWindow(); Refresh2(); };
         timer.Start();
         // Look for the virtual microphone straight away; Refresh2 turns the filter on once it is there.
-        Background(delegate { cable = Cable.Check(); });
+        Background(delegate { cable = Cable.Check(stateDir); });
         if (startHidden)
             tray.ShowBalloonTip(4000, "R36 Filtre arka planda çalışıyor", "Açmak için sağ alttaki simgeye tıkla.", ToolTipIcon.Info);
     }

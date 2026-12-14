@@ -272,7 +272,7 @@ sealed class Supervisor
                 }
                 waitingLogged = false;
                 State = "starting";
-                Cable.KeepName(devices.CableMic);
+                Cable.KeepName(devices.CableMic, stateDir);
                 RestoreMicrophone(devices);
                 string arguments = string.Format("--engine \"{0}\" \"{1}\" \"{2}\" \"{3}\" {4}", devices.Headphone.Id,
                     devices.HeadsetMic.Id, devices.CableIn.Id, stateDir, Process.GetCurrentProcess().Id);
@@ -336,19 +336,35 @@ static class Cable
     const string FactoryName = "CABLE Output";
     const string Download = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
 
-    // Windows sometimes puts the cable's factory name back; ours goes on again whenever that happens.
-    // A name the user chose is left alone.
-    public static void KeepName(Endpoint mic)
+    // The user has agreed to R36 using the cable: our install button installed it, or they pressed the
+    // button for a cable that was already there. Until then R36 neither uses nor renames it.
+    static bool Agreed(string stateDir)
     {
-        if (mic != null && mic.Name == FactoryName) AudioDevices.Rename(mic.Id, Name);
+        return File.Exists(Path.Combine(stateDir, "cable-by-r36")) || File.Exists(Path.Combine(stateDir, "cable-agreed"));
     }
 
-    // "ok" when the virtual microphone is there, "missing" when it is not.
-    public static string Check()
+    static void Agree(string stateDir)
+    {
+        Directory.CreateDirectory(stateDir);
+        File.WriteAllText(Path.Combine(stateDir, "cable-agreed"), Name);
+    }
+
+    // Windows sometimes puts the cable's factory name back; ours goes on again whenever that happens,
+    // once the user has agreed. A name the user chose is left alone.
+    public static void KeepName(Endpoint mic, string stateDir)
+    {
+        if (mic != null && mic.Name == FactoryName && Agreed(stateDir)) AudioDevices.Rename(mic.Id, Name);
+    }
+
+    // "ok" when the virtual microphone is there and the user has agreed to R36 using it, "missing"
+    // otherwise (the install button then installs VB-CABLE, or takes the one already there).
+    public static string Check(string stateDir)
     {
         Endpoint mic = Devices.FindCableMic(AudioDevices.List());
         if (mic == null) return "missing";
-        KeepName(mic);
+        if (mic.Name == Name && !Agreed(stateDir)) Agree(stateDir);   // named ours by an earlier version's button
+        if (!Agreed(stateDir)) return "missing";
+        KeepName(mic, stateDir);
         return "ok";
     }
 
@@ -391,7 +407,9 @@ static class Cable
                 Directory.CreateDirectory(stateDir);
                 File.WriteAllText(Path.Combine(stateDir, "cable-by-r36"), "VB-CABLE");
             }
-            KeepName(mic);
+            // The user pressed the button, so R36 may use this cable and give it our name.
+            Agree(stateDir);
+            if (mic.Name != Name) AudioDevices.Rename(mic.Id, Name);
             return "ok";
         }
         catch (Exception e)
