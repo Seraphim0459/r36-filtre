@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B1B4E0A-52C7-4E0B-9C5E-R36FILTRE0001}
 AppName=R36 Filtre
-AppVersion=1.0
+AppVersion=1.0.1
 DefaultDirName={localappdata}\Programs\R36 Filtre
 PrivilegesRequired=lowest
 DisableDirPage=yes
@@ -22,7 +22,8 @@ UninstallDisplayIcon={app}\outputs\R36 Filtre.exe
 Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
 
 [Tasks]
-Name: "autostart"; Description: "Windows açılınca otomatik başlat (arka planda)"
+; Off unless the user ticks it: starting with Windows is their choice (the app's settings can turn it on later too).
+Name: "autostart"; Description: "Windows açılınca otomatik başlat (arka planda)"; Flags: unchecked
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "R36 Filtre"; ValueData: """{app}\outputs\R36 Filtre.exe"" --tray"; Tasks: autostart; Flags: uninsdeletevalue

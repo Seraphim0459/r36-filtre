@@ -28,7 +28,7 @@ Sızıntıyı sıfırlamaz. Ses sonuna kadar açıkken ve siz susarken karşı t
 
 ## Kurulum
 
-1. [Releases](../../releases) sayfasından `R36 Filtre Kurulum.exe` dosyasını indirip çalıştırın. Yönetici izni istemez.
+1. [Releases](../../releases) sayfasından `R36.Filtre.Kurulum.exe` dosyasını indirip çalıştırın. Yönetici izni istemez. "Windows açılınca otomatik başlat" kutusu boş gelir; isterseniz işaretleyin ya da sonra uygulamanın ayarlarından (⚙) açın.
 2. Uygulama açılınca alttaki **R36 Filtreli Mikrofon'u kur** butonuna basın. Bu, [VB-CABLE](https://vb-audio.com/Cable/) sanal ses sürücüsünü VB-Audio'nun kendi sitesinden indirir ve onun kurulum penceresini açar; orada yönetici iznini verip **Install Driver**'a basın.
 3. Bilgisayarı yeniden başlatın (sürücü kurulumundan sonra gerekli).
 4. R36 Filtre'yi açın; anahtar **Açık** olunca görüşme uygulamanızda mikrofon olarak **R36 Filtreli Mikrofon**'u seçin.
@@ -39,7 +39,7 @@ Gerekenler: Windows 10/11 (64 bit) ve USB kumandasıyla takılı bir R36 Drop.
 
 - **Sadece R36 Drop'un USB kumandasıyla çalışır.** Kulaklığı donanım kimliğinden (`VID_0D8C&PID_0012`) tanır; bulamazsa Windows'taki "USB Audio Device" adına bakar.
 - Kulaklık çıkarılırsa uygulama bekler, yeniden takılınca filtreyi kendiliğinden açar.
-- Sanal mikrofonu adından değil sürücüsünden tanır. Bilgisayarda zaten VB-CABLE varsa onu kullanır. Windows adını "CABLE Output"a geri çevirirse uygulama yeniden "R36 Filtreli Mikrofon" yapar; sizin verdiğiniz başka bir ada dokunmaz.
+- Sanal mikrofonu adından değil sürücüsünden tanır. Bilgisayarda zaten VB-CABLE varsa, siz **R36 Filtreli Mikrofon'u kur** butonuna basıp onay verene kadar ona dokunmaz ve onu kullanmaz. Onay verince adını "R36 Filtreli Mikrofon" yapar; Windows adı "CABLE Output"a geri çevirirse yeniden düzeltir, sizin verdiğiniz başka bir ada dokunmaz.
 - **Program imzalı değil.** Windows "bilinmeyen yayıncı" uyarısı gösterebilir. Antivirüsünüz de "mikrofona erişmeye çalışıyor" diye sorabilir; program bir mikrofon filtresi olduğu için bu beklenen bir sorudur.
 - **VB-CABLE ayrı bir üründür** (VB-Audio, bağış destekli). Bu depo onu içermez; kurulum sırasında resmi sitesinden indirilir.
 - Kaldırmak için Windows'un "Yüklü uygulamalar" listesini kullanın. VB-CABLE'ı programın Kurulum butonu kurduysa o da birlikte kaldırılır (Windows yönetici izni sorar). Önceden kendiniz kurduğunuz bir VB-CABLE'a dokunulmaz.
