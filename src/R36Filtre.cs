@@ -125,7 +125,7 @@ class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(340, 182);
         BackColor = Color.White;
-        Icon = iconOff;
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);   // the headset icon compiled into the exe
 
         gear.Size = new Size(34, 28);
         gear.Location = new Point(302, 2);
@@ -387,7 +387,7 @@ class MainForm : Form
         toggle.On = wanted;
         toggle.Busy = busy;
         toggle.Invalidate();
-        Icon = tray.Icon = text == "Açık" ? iconOn : iconOff;
+        tray.Icon = text == "Açık" ? iconOn : iconOff;
         tray.Text = "R36 Filtre: " + (busy ? info : text);
         trayToggle.Text = wanted ? "Filtreyi kapat" : "Filtreyi aç";
     }
