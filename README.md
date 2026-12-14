@@ -15,7 +15,7 @@ Uygulama, bilgisayarın kulaklığa gönderdiği sesi bildiği için onun mikrof
 3. Sızan kısmı sürekli öğrenen bir filtreyle çıkarır, kalan kırıntıyı frekans frekans kısar.
 4. Temiz sesi **R36 Filtreli Mikrofon** adlı sanal bir mikrofona verir. Discord, Zoom, Teams vb. uygulamalarda mikrofon olarak onu seçersiniz.
 
-Ses kaydedilmez, hiçbir yere gönderilmez; her şey bilgisayarın içinde olur. Sesinize yaklaşık 5 ms gecikme eklenir.
+Ses kaydedilmez, hiçbir yere gönderilmez; her şey bilgisayarın içinde olur. Sesinize yaklaşık 5 ms gecikme eklenir. Filtre açıkken işlemcinin tek bir çekirdeğinin yaklaşık %10'unu kullanır.
 
 ## Ne kadar işe yarıyor
 
@@ -39,6 +39,7 @@ Gerekenler: Windows 10/11 (64 bit) ve USB kumandasıyla takılı bir R36 Drop.
 
 - **Sadece R36 Drop'un USB kumandasıyla çalışır.** Kulaklığı donanım kimliğinden (`VID_0D8C&PID_0012`) tanır; bulamazsa Windows'taki "USB Audio Device" adına bakar.
 - Kulaklık çıkarılırsa uygulama bekler, yeniden takılınca filtreyi kendiliğinden açar.
+- Sanal mikrofonu adından değil sürücüsünden tanır. Bilgisayarda zaten VB-CABLE varsa onu kullanır. Windows adını "CABLE Output"a geri çevirirse uygulama yeniden "R36 Filtreli Mikrofon" yapar; sizin verdiğiniz başka bir ada dokunmaz.
 - **Program imzalı değil.** Windows "bilinmeyen yayıncı" uyarısı gösterebilir. Antivirüsünüz de "mikrofona erişmeye çalışıyor" diye sorabilir; program bir mikrofon filtresi olduğu için bu beklenen bir sorudur.
 - **VB-CABLE ayrı bir üründür** (VB-Audio, bağış destekli). Bu depo onu içermez; kurulum sırasında resmi sitesinden indirilir.
 - Kaldırmak için Windows'un "Yüklü uygulamalar" listesini kullanın. VB-CABLE'ı programın Kurulum butonu kurduysa o da birlikte kaldırılır (Windows yönetici izni sorar). Önceden kendiniz kurduğunuz bir VB-CABLE'a dokunulmaz.
@@ -52,23 +53,23 @@ Gerekenler: Windows 10/11 (64 bit) ve USB kumandasıyla takılı bir R36 Drop.
 
 ## Kaynaktan derleme
 
-Gerekenler: Python 3.12 (`numpy`, `pyinstaller`), [Inno Setup 6](https://jrsoftware.org/isinfo.php). Pencere için kullanılan C# derleyicisi Windows'la birlikte gelir.
+Gerekenler: yalnızca [Inno Setup 6](https://jrsoftware.org/isinfo.php). Uygulama C# ile yazıldı; derleyicisi Windows'la (.NET Framework 4) birlikte gelir.
 
 ```powershell
-pip install numpy pyinstaller
 .\build.ps1
 ```
 
-Çıktı: `dist\R36 Filtre Kurulum.exe`.
+Çıktı: `dist\R36 Filtre Kurulum.exe`. Uygulamanın tamamı tek bir exe'dir; pencere, filtre motoru (`--engine`), filtrenin kendi kendini kontrol testi (`--selftest`) ve kaldırırken sanal kabloyu silen yardımcı (`--remove-cable`) aynı dosyadadır.
 
-| Klasör | İçerik |
+| Dosya | İçerik |
 |---|---|
-| `filter/` | Filtre (Python). `r36_aec.py` asıl algoritma, `r36_live.py` ses akışları, `r36_wasapi.py` Windows ses arayüzü |
-| `src/` | Pencere ve bildirim alanı simgesi (C#, WinForms) |
-| `scripts/` | Filtreyi başlatan/durduran ve sanal mikrofonu kuran PowerShell betikleri |
+| `src/Filter.cs` | Filtre algoritması ve kendi kendini kontrol testi |
+| `src/Engine.cs` | Ses motoru, onu açık tutan gözetmen, sanal kablonun kurulumu |
+| `src/Audio.cs` | Windows ses arayüzü (WASAPI, aygıt listesi, varsayılan mikrofon) |
+| `src/R36Filtre.cs` | Pencere ve bildirim alanı simgesi (WinForms) |
 | `setup.iss` | Inno Setup kurulum tarifi |
 
-Filtrenin kendi kendini kontrol testi: `python filter\r36_aec.py`
+Yayından önceki deneme sürümleri filtreyi Python ve PowerShell ile çalıştırıyordu; o kod git geçmişinde duruyor. C# sürümü aynı algoritmanın satır satır çevirisidir: aynı ses kayıtları iki sürümden geçirildiğinde çıktılar arasındaki fark 10⁻¹² mertebesinde, yani duyulamayacak kadar küçüktür.
 
 ## Nasıl çalışıyor (kısaca)
 
@@ -77,7 +78,7 @@ Sızıntı, çalan sesin kısılmış ve yaklaşık 24 ms gecikmiş bir kopyası
 - **Çıkarma:** frekans alanında çalışan, sürekli uyarlanan bir filtre (NLMS). Sol/sağ kanalın yanında bunların doğrultulmuş hallerini de referans alır. Konuşmanız filtreyi bozmasın diye, arka planda öğrenen bir kopya ancak ölçülebilir biçimde daha iyiyse devreye alınır.
 - **Bastırma:** çıkarmadan sonra kalan sızıntıyı, sesinizin örtmediği frekanslarda kısar (konferans sistemlerindeki yankı bastırıcılar gibi).
 
-Ayrıntılar ve ölçüm notları `filter/r36_aec.py` içindeki açıklamalarda.
+Ayrıntılar ve ölçüm notları `src/Filter.cs` içindeki açıklamalarda.
 
 ## Lisans
 

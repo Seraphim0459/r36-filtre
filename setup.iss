@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B1B4E0A-52C7-4E0B-9C5E-R36FILTRE0001}
 AppName=R36 Filtre
-AppVersion=1.2
+AppVersion=1.0
 DefaultDirName={localappdata}\Programs\R36 Filtre
 PrivilegesRequired=lowest
 DisableDirPage=yes
@@ -27,6 +27,11 @@ Name: "autostart"; Description: "Windows açılınca otomatik başlat (arka plan
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "R36 Filtre"; ValueData: """{app}\outputs\R36 Filtre.exe"" --tray"; Tasks: autostart; Flags: uninsdeletevalue
 
+[InstallDelete]
+; Left over from the earlier test builds, which ran the filter in Python and PowerShell.
+Type: filesandordirs; Name: "{app}\work\r36_live"
+Type: files; Name: "{app}\work\*.ps1"
+
 [Files]
 Source: "build\pkg\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
@@ -38,17 +43,11 @@ Name: "{userprograms}\R36 Filtre"; Filename: "{app}\outputs\R36 Filtre.exe"
 Filename: "{app}\outputs\R36 Filtre.exe"; Description: "R36 Filtre'yi aç"; Flags: nowait postinstall
 
 [UninstallDelete]
-; The app's own settings screen can add this entry too.
-
-Type: filesandordirs; Name: "{app}\work\r36-filter-state"
+Type: filesandordirs; Name: "{app}\work"
 
 [UninstallRun]
+; The app's own settings screen can add this entry too.
 Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ""R36 Filtre"" /f"; Flags: runhidden; RunOnceId: "autostart"
-; Remove the VB-CABLE driver too, but only if our Kurulum button installed it. Windows asks for administrator rights.
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\work\remove_cable.ps1"""; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Check: CableIsOurs; RunOnceId: "cable"
-
-[Code]
-function CableIsOurs: Boolean;
-begin
-  Result := FileExists(ExpandConstant('{app}\work\r36-filter-state\cable-by-r36'));
-end;
+; Removes the VB-CABLE driver too if our install button installed it; the app decides that now, at
+; uninstall time, and only then Windows asks for administrator rights.
+Filename: "{app}\outputs\R36 Filtre.exe"; Parameters: "--uninstall"; Flags: waituntilterminated; RunOnceId: "cable"
