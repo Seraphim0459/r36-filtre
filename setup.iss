@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B1B4E0A-52C7-4E0B-9C5E-R36FILTRE0001}
 AppName=R36 Filtre
-AppVersion=1.1
+AppVersion=1.2
 DefaultDirName={localappdata}\Programs\R36 Filtre
 PrivilegesRequired=lowest
 DisableDirPage=yes
@@ -15,6 +15,8 @@ OutputBaseFilename=R36 Filtre Kurulum
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayName=R36 Filtre
+SetupIconFile=src\r36.ico
+UninstallDisplayIcon={app}\outputs\R36 Filtre.exe
 
 [Languages]
 Name: "tr"; MessagesFile: "compiler:Languages\Turkish.isl"
@@ -42,3 +44,11 @@ Type: filesandordirs; Name: "{app}\work\r36-filter-state"
 
 [UninstallRun]
 Filename: "reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ""R36 Filtre"" /f"; Flags: runhidden; RunOnceId: "autostart"
+; Remove the VB-CABLE driver too, but only if our Kurulum button installed it. Windows asks for administrator rights.
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File ""{app}\work\remove_cable.ps1"""; Verb: "runas"; Flags: shellexec waituntilterminated runhidden; Check: CableIsOurs; RunOnceId: "cable"
+
+[Code]
+function CableIsOurs: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\work\r36-filter-state\cable-by-r36'));
+end;

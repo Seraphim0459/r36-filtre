@@ -41,7 +41,7 @@ Gerekenler: Windows 10/11 (64 bit) ve USB kumandasıyla takılı bir R36 Drop.
 - Kulaklık çıkarılırsa uygulama bekler, yeniden takılınca filtreyi kendiliğinden açar.
 - **Program imzalı değil.** Windows "bilinmeyen yayıncı" uyarısı gösterebilir. Antivirüsünüz de "mikrofona erişmeye çalışıyor" diye sorabilir; program bir mikrofon filtresi olduğu için bu beklenen bir sorudur.
 - **VB-CABLE ayrı bir üründür** (VB-Audio, bağış destekli). Bu depo onu içermez; kurulum sırasında resmi sitesinden indirilir.
-- Kaldırmak için Windows'un "Yüklü uygulamalar" listesini kullanın. VB-CABLE ayrıca kaldırılır.
+- Kaldırmak için Windows'un "Yüklü uygulamalar" listesini kullanın. VB-CABLE'ı programın Kurulum butonu kurduysa o da birlikte kaldırılır (Windows yönetici izni sorar). Önceden kendiniz kurduğunuz bir VB-CABLE'a dokunulmaz.
 
 ## Kullanım
 

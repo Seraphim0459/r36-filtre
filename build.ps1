@@ -16,7 +16,7 @@ python -m PyInstaller --log-level ERROR --noconfirm --onedir --console --name r3
 $ErrorActionPreference = 'Stop'
 if (!(Test-Path "$pkg\work\r36_live\r36_live.exe")) { throw 'PyInstaller build failed.' }
 
-& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 `
+& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 "/win32icon:$root\src\r36.ico" `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:$pkg\outputs\R36 Filtre.exe" "$root\src\R36Filtre.cs"
 if ($LASTEXITCODE) { throw 'App build failed.' }
 Copy-Item "$root\scripts\*.ps1" "$pkg\work"
